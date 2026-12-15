@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CodePath University Partnership Setup</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f3f4fb;--card:#fff;--ink:#1B1C57;--muted:#55577a;--line:#d5d7ea;--brand:#4F5DFF;--err:#b3261e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif}
+header{background:var(--ink);color:#fff;padding:28px 16px 40px}
+header div,main{max-width:720px;margin:0 auto}
+header h1{font-size:clamp(28px,5vw,40px);line-height:1.08;margin:0 0 10px}
+header p{margin:0;color:#d9dbff;max-width:62ch}
+main{padding:0 16px 64px;margin-top:-24px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:24px;margin-bottom:16px}
+.bar{height:6px;background:var(--line);border-radius:3px;margin:0 0 16px;overflow:hidden}.bar i{display:block;height:100%;background:var(--brand);width:0;transition:width .2s}
+h2{font-size:24px;line-height:1.15;margin:0 0 6px}
+.help{color:var(--muted);font-size:15px;margin:2px 0 8px}
+.q{margin:22px 0 0}.q>label,.q>legend{font-weight:600;display:block;padding:0}
+fieldset{border:0;margin:0;padding:0}
+.req{color:var(--err)}
+input[type=text],input[type=email],input[type=number],input[type=date],input[type=time],select,textarea{font:inherit;font-size:16px;width:100%;max-width:440px;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink);min-height:44px}
+textarea{max-width:none;min-height:96px}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:7px 0;cursor:pointer}.opt input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--brand)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:0 12px}
+.note{background:#eef0ff;border-left:4px solid var(--brand);padding:12px 14px;margin:22px 0 0;border-radius:4px}.note h3{margin:0 0 4px;font-size:17px}
+.bad input,.bad select,.bad textarea{border-color:var(--err)}.msg{color:var(--err);font-size:14px;margin-top:4px}
+.nav{display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap;margin-top:28px}
+button{font:inherit;font-weight:600;min-height:44px;padding:10px 22px;border-radius:6px;border:1px solid var(--brand);background:var(--brand);color:#fff;cursor:pointer}
+button.ghost{background:#fff;color:var(--brand)}button:disabled{opacity:.6;cursor:wait}
+:focus-visible{outline:3px solid #ffb703;outline-offset:2px}
+.trap{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.banner{background:#fff3dc;border:1px solid #f0c36d;padding:10px 14px;border-radius:6px;margin-bottom:16px;font-size:15px}
+.done h2{font-size:30px}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<header><div>
+<h1>CodePath University Partnership Setup</h1>
+<p>This form collects the course, calendar, and contact information required to establish CodePath for-credit courses at your institution. Subsequent questions are determined by your answers. Your answers are saved in this browser as you go.</p>
+</div></header>
+<main>
+<div id="banner"></div>
+<div class="card">
+<div class="bar" aria-hidden="true"><i id="prog"></i></div>
+<form id="f" novalidate>
+<div id="page"></div>
+<div class="trap" aria-hidden="true"><label>Leave this empty<input type="text" id="website" tabindex="-1" autocomplete="off"></label></div>
+<div class="nav"><button type="button" class="ghost" id="back">Back</button><button type="submit" id="next">Next</button></div>
+<div class="msg" id="formmsg" role="alert"></div>
+</form>
+</div>
+<p class="help">Questions? Reply to the email from your CodePath partnerships contact.</p>
+</main>
+<script src="config.js"></script>
+<script>
+{
+// ---------- Questions. Titles must match the Google Form exactly (the script reads answers by title). ----------
+const COURSES = ['AI 110','AI 201','AI 302','AND 101','AND 102','CYB 101','CYB 102','iOS 101','iOS 102','TIP 101','TIP 102','TIP 103','WEB 101','WEB 102','WEB 103'];
+const DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const DAY_NAMES = {Mon:'Monday',Tue:'Tuesday',Wed:'Wednesday',Thu:'Thursday',Fri:'Friday',Sat:'Saturday',Sun:'Sunday'};
+const TIMEZONES = ['Eastern (ET)','Central (CT)','Mountain (MT)','Arizona (MST)','Pacific (PT)','Alaska (AKT)','Hawaii (HST)','Atlantic (AST)'];
+const PROGRAM = {DFC:'CodePath provides an adjunct instructor exclusively for the university', NFC:'University reserves seats in CodePath\'s national remote cohort (National For Credit)', LFC:'A professor from the institution delivers the CodePath course (Faculty-Led)'};
+const MAX_COURSES = 6, FORM_VERSION = 'web-1';
+const GOOGLE_EMAIL_HELP = 'We will be sharing our Google Slide Deck with you, so we will need a Google Gmail account. Please enter that here';
+const PLACEMENT_TEXT = 'Placement assessment is CodePath\'s default process for all National For Credit courses. Completing the assessment allows CodePath to accurately place each student into the right course within their pathway (for example, TIP 101 vs. TIP 102 vs. TIP 103, or the appropriate AI Pathway course) based on their demonstrated skill level.';
+const PLACEMENT_CONFIRM = 'If my institution opts out of the placement assessment for a course, I confirm that my institution has already vetted the student as the right academic fit for that specific course. I understand that without the placement assessment, CodePath cannot place students within a pathway, and that my institution must specify the exact course each student is to be enrolled in.';
+const PLACEMENT_ACK = 'I understand CodePath\'s Placement policy.';
+const TERM_SEASONS = [['Spring',0],['Summer',5],['Fall',7]];
+function termChoices(){ // same rule as the script: the term starting soonest, counting from 6 weeks ahead, and the next three
+  const d = new Date(); d.setDate(d.getDate()+42);
+  let yr = d.getFullYear(), idx = TERM_SEASONS.length-1;
+  while (idx>0 && d.getMonth()<TERM_SEASONS[idx][1]) idx--;
+  const out=[]; for(let n=0;n<4;n++){ out.push(`${TERM_SEASONS[idx][0]} '${String(yr).slice(2)}`); if(++idx>=TERM_SEASONS.length){idx=0;yr++;} }
+  return out;
+}
+// q(type, title, options). Types: text email num date time select radio check para note
+const q = (type, title, o={}) => Object.assign({type, title}, o);
+const P = {};
+P.start = {title:'About you', qs:[
+  q('radio','Have you set up a CodePath course with us before?',{req:1,choices:['Yes','No, this is our first time']}),
+  q('text','Full name',{req:1}), q('text','Your role',{req:1}),
+  q('email','University email',{req:1}),
+  q('email','Google email address (optional, Faculty-Led courses)',{help:GOOGLE_EMAIL_HELP}),
+  q('text','College or university',{req:1}),
+], next:()=> 'cal'};
+P.cal = {title:'Academic calendar', qs:[
+  q('select','Term',{req:1,choices:termChoices()}), q('select','University time zone',{req:1,choices:TIMEZONES}),
+  q('date','Registration opens',{req:1}), q('date','First day of class',{req:1}),
+  q('date','Last day of class',{req:1,help:'Must be on or after the first day of class.',after:'First day of class'}),
+  q('date','Add/drop deadline',{req:1}),
+], next:()=> 'A1'};
+for (let i=1;i<=MAX_COURSES;i++){
+  const s=` (course ${i})`, A=k=>ans[k+s];
+  P['A'+i]={title:`Course ${i}`, help: i===1 ? `Set up one course at a time (up to ${MAX_COURSES}). Two sections of the same course at different times? Add the course again as the next course.` : 'Leave the professor fields blank if they are the same as the previous course.', qs:[
+    q('radio','Which program is this course under?'+s,{req:1,choices:Object.values(PROGRAM)}),
+    q('text','Professor of record: name'+s,{req:i===1}), q('email','Professor of record: email'+s,{req:i===1}), q('text','Professor of record: GitHub username'+s,{req:i===1}),
+  ], next:()=>({[PROGRAM.DFC]:'X'+i,[PROGRAM.NFC]:'N'+i,[PROGRAM.LFC]:'L'+i})[A('Which program is this course under?')]};
+  P['X'+i]={title:`Course ${i}: CodePath adjunct instructor`, qs:[
+    q('select','Course'+s,{req:1,choices:COURSES}),
+    q('radio','Minimum education for the instructor we hire'+s,{req:1,choices:['Bachelor\'s','Master\'s','No preference']}),
+    q('num','Minimum students to run'+s,{req:1}), q('num','Maximum students allowed'+s,{req:1}),
+  ], next:()=>'B'+i};
+  P['L'+i]={title:`Course ${i}: Faculty-Led`, qs:[
+    q('select','Which course(s) will your instructor teach?'+s,{req:1,choices:COURSES,help:'Teaching more than one course? Pick one here and add the next with "Add another course" at the end of this course.'}),
+    q('email','Google email address (optional)'+s,{help:GOOGLE_EMAIL_HELP}),
+  ], next:()=>'B'+i};
+  P['N'+i]={title:`Course ${i}: National For Credit`, qs:[
+    q('check','Which courses do you want national seats in?'+s,{req:1,choices:COURSES,grid:1}),
+    q('radio','Have you run these national courses before?'+s,{req:1,choices:['All new offerings','We\'ve run some or all of these before','A mix']}),
+    q('radio','How will your institution award the credit?'+s,{req:1,choices:['Students enroll in a course in our catalog','Credit is granted after they complete the course, based on prior learning','A mix, depending on the course','Not sure yet']}),
+    q('para','How many seats in each?'+s,{req:1,help:'Type your answer here, for example "TIP 101: 20, TIP 102: 10".'}),
+    q('note','CodePath\'s Placement Policy',{help:PLACEMENT_TEXT}),
+    q('check','Placement policy'+s,{req:1,choices:[PLACEMENT_ACK],help:PLACEMENT_CONFIRM}),
+  ], next:()=>'F'+i};
+  P['B'+i]={title:`Course ${i}: how it meets`, qs:[q('radio','How does it meet?'+s,{req:1,choices:['Remote','In person']})],
+    next:()=> A('How does it meet?')==='In person' ? 'R'+i : 'T'+i};
+  P['R'+i]={title:`Course ${i}: location`, qs:[q('text','Building and room'+s,{req:1})], next:()=>'T'+i};
+  P['T'+i]={title:`Course ${i}: schedule`, qs:[
+    q('check','Meeting days'+s,{req:1,choices:DAYS,grid:1}),
+    q('time','Class start time'+s,{req:1,help:'If the time differs by day, enter the most common time. You can set the others next.'}),
+    q('time','Class end time'+s,{req:1,help:'Must be after the start time.',later:'Class start time'+s}),
+    q('radio','Does any meeting day have a different time?'+s,{req:1,choices:['No, same time every meeting day','Yes, some days are different']}),
+  ], next:()=> A('Does any meeting day have a different time?')==='Yes, some days are different' ? 'P'+i : 'E'+i};
+  P['P'+i]={title:`Course ${i}: times by day`, help:'Fill in only the meeting days whose time is different. Leave the rest blank.',
+    qs:()=> (A('Meeting days')||DAYS).flatMap(d=>[q('time',`${DAY_NAMES[d]} start time${s}`), q('time',`${DAY_NAMES[d]} end time${s}`,{later:`${DAY_NAMES[d]} start time${s}`})]),
+    next:()=>'E'+i};
+  P['E'+i]={title:`Course ${i}: enrollment`, qs:[q('num','Expected enrollment'+s,{req:1})], next:()=>'F'+i};
+  P['F'+i]={title:`Course ${i}: anything else`, qs:[q('para','Anything about this course not captured above?'+s)].concat(i<MAX_COURSES?[q('radio',`Add another course? (after course ${i})`,{req:1,choices:['Yes','No']})]:[]),
+    next:()=> i<MAX_COURSES && ans[`Add another course? (after course ${i})`]==='Yes' ? 'A'+(i+1) : 'cat'};
+}
+P.cat = {title:'Course catalog', qs:[
+  q('para','Catalog name and code, one line per course',{req:1}),
+  q('text','How many credits will students earn upon completing the course at your institution?',{req:1,help:'If it differs by course, list each one, for example "AI 110: 3, TIP 102: 4".'}),
+  q('para','Catalog description',{req:1}),
+  q('radio','How are these courses classified?',{req:1,other:1,choices:['General Elective','Required Core Course','Elective counting towards a major/minor','Special Topics','A mix']}),
+  q('radio','Do they count toward a CS degree?',{req:1,choices:['Yes, required for CS major/minor','Yes, electives','No','Some do, some don\'t','Not sure yet']}),
+], next:()=>'end'};
+P.end = {title:'Anything else', qs:[q('para','Anything else we should know?')], next:()=>null};
+
+// ---------- State ----------
+const KEY='codepath-intake-draft-v1';
+let ans={}, path=['start'], started=Date.now(); // started: when this partner first opened the form, kept with the draft
+try { const d=JSON.parse(localStorage.getItem(KEY)||'null'); if(d&&d.ans){ans=d.ans; path=d.path&&d.path.length?d.path:path; if(d.started<started) started=d.started;} } catch(e){}
+const save=()=>{ try{localStorage.setItem(KEY,JSON.stringify({ans,path,started}))}catch(e){} };
+const qsOf=id=> typeof P[id].qs==='function' ? P[id].qs() : P[id].qs;
+const cur=()=>path[path.length-1];
+const $=id=>document.getElementById(id);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let uid=0;
+
+function field(x, n){
+  const id='q'+(uid++), v=ans[x.title], star=x.req?' <span class="req" aria-label="required">*</span>':'';
+  const label=`${n}. ${esc(x.title)}`, help=x.help?`<p class="help" id="${id}h">${esc(x.help)}</p>`:'';
+  if(x.type==='note') return `<div class="note"><h3>${esc(x.title)}</h3><p class="help" style="margin:0">${esc(x.help)}</p></div>`;
+  if(x.type==='radio'||x.type==='check'){
+    const multi=x.type==='check', arr=multi?(v||[]):[v];
+    const opts=x.choices.map(c=>`<label class="opt"><input type="${multi?'checkbox':'radio'}" name="${id}" value="${esc(c)}"${arr.includes(c)?' checked':''}><span>${esc(c)}</span></label>`).join('');
+    const isOther=x.other&&v&&!x.choices.includes(v);
+    const other=x.other?`<label class="opt"><input type="radio" name="${id}" value="__other"${isOther?' checked':''}><span>Other:</span></label><input type="text" id="${id}o" aria-label="Other" value="${isOther?esc(v):''}">`:'';
+    return `<fieldset class="q" data-t="${esc(x.title)}" data-id="${id}"><legend>${label}${star}</legend>${help}<div class="${x.grid?'grid':''}">${opts}</div>${other}<div class="msg"></div></fieldset>`;
+  }
+  let ctl;
+  if(x.type==='select') ctl=`<select id="${id}"><option value="">Choose</option>${x.choices.map(c=>`<option${v===c?' selected':''}>${esc(c)}</option>`).join('')}</select>`;
+  else if(x.type==='para') ctl=`<textarea id="${id}">${esc(v||'')}</textarea>`;
+  else ctl=`<input id="${id}" type="${{num:'number',email:'email',date:'date',time:'time'}[x.type]||'text'}"${x.type==='num'?' min="0" inputmode="numeric"':''} value="${esc(v||'')}">`;
+  return `<div class="q" data-t="${esc(x.title)}" data-id="${id}"><label for="${id}">${label}${star}</label>${help}${ctl}<div class="msg"></div></div>`;
+}
+function render(){
+  const id=cur(), pg=P[id]; uid=0; let n=0;
+  $('page').innerHTML=`<h2>${esc(pg.title)}</h2>${pg.help?`<p class="help">${esc(pg.help)}</p>`:''}`+qsOf(id).map(x=>field(x, x.type==='note'?0:++n)).join('');
+  $('back').hidden=path.length===1;
+  $('next').textContent=pg.next()===null?'Submit':'Next';
+  $('prog').style.width=Math.min(95,path.length*8)+'%';
+  $('formmsg').textContent='';
+}
+function read(){ // copies this page's inputs into ans
+  for(const box of document.querySelectorAll('#page [data-t]')){
+    const t=box.dataset.t, id=box.dataset.id, x=qsOf(cur()).find(y=>y.title===t);
+    if(x.type==='radio'){ const c=box.querySelector('input:checked'); let v=c?c.value:''; if(v==='__other') v=($(id+'o').value||'').trim(); v?ans[t]=v:delete ans[t]; }
+    else if(x.type==='check'){ const v=[...box.querySelectorAll('input:checked')].map(c=>c.value); v.length?ans[t]=v:delete ans[t]; }
+    else { const v=$(id).value.trim(); v?ans[t]=v:delete ans[t]; }
+  }
+  save();
+}
+function check(){ // like Google Forms' required and format checks, plus date and time order
+  let first=null;
+  for(const box of document.querySelectorAll('#page [data-t]')){
+    const t=box.dataset.t, x=qsOf(cur()).find(y=>y.title===t), v=ans[t]; let m='';
+    if(x.req && (v==null||v===''||(Array.isArray(v)&&!v.length))) m='This question is required.';
+    else if(v && x.type==='email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) m='Enter a full email address.';
+    else if(v && x.type==='num' && !(Number(v)>=0)) m='Enter a number.';
+    else if(v && x.after && ans[x.after] && v<ans[x.after]) m='Must be on or after the first day of class.';
+    else if(v && x.later && ans[x.later] && v<=ans[x.later]) m='Must be after the start time.';
+    box.classList.toggle('bad',!!m); box.querySelector('.msg').textContent=m;
+    if(m&&!first) first=box;
+  }
+  if(first){ first.scrollIntoView({block:'center'}); (first.querySelector('input,select,textarea')||first).focus(); }
+  return !first;
+}
+function answersToSend(){ // only questions on pages the partner actually went through, like Google Forms
+  const out={};
+  for(const id of path) for(const x of qsOf(id)) if(x.type!=='note' && ans[x.title]!=null) out[x.title]=ans[x.title];
+  return out;
+}
+async function submit(){
+  const url=(window.INTAKE_CONFIG||{}).webAppUrl, btn=$('next');
+  const payload={answers:answersToSend(), website:$('website').value, elapsedMs:Date.now()-started, formVersion:FORM_VERSION};
+  if(!url){ finish({ok:true,intakeId:'TEST-MODE',test:true}, payload); return; }
+  btn.disabled=true; btn.textContent='Sending…';
+  try{
+    // text/plain keeps this a "simple" request, so the browser doesn't send a preflight that Apps Script can't answer.
+    const r=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)});
+    const res=await r.json();
+    if(res.ok) finish(res, payload); else { $('formmsg').textContent=res.error||'Something went wrong. Please try again.'; }
+  }catch(e){ $('formmsg').textContent='We could not reach CodePath. Check your connection and press Submit again. Your answers are still here.'; }
+  btn.disabled=false; btn.textContent='Submit';
+}
+function finish(res, payload){
+  try{localStorage.removeItem(KEY)}catch(e){}
+  window.__lastPayload=payload;
+  document.querySelector('.card').innerHTML=`<div class="done"><h2>Thanks, we have your intake.</h2>
+  <p>Your intake is in review. A CodePath Program Ops reviewer checks it against what we agreed, usually within 24 hours. You'll get an email when it's confirmed, or if anything needs a change.</p>
+  ${res.intakeId?`<p class="help">Reference: ${esc(res.intakeId)}</p>`:''}${res.test?'<p class="banner">Test mode: nothing was sent, because no web app URL is set in config.js.</p>':''}</div>`;
+  document.querySelector('.bar')?.remove(); scrollTo(0,0);
+}
+$('f').addEventListener('submit',e=>{
+  e.preventDefault(); read(); if(!check()) return;
+  const nx=P[cur()].next();
+  if(nx===null){ submit(); return; }
+  path.push(nx); save(); render(); scrollTo(0,0); $('page').querySelector('h2').focus?.();
+});
+$('back').addEventListener('click',()=>{ read(); if(path.length>1){ path.pop(); save(); render(); scrollTo(0,0);} });
+if(!(window.INTAKE_CONFIG||{}).webAppUrl) $('banner').innerHTML='<div class="banner">Test mode: no web app URL is set in config.js, so submitting won\'t send anything.</div>';
+render();
+}
+</script>
+</body>
+</html>
